@@ -10,3 +10,5 @@ models/
 
 # IDE
 .vscode/
+bench-out/
+ram-hog
