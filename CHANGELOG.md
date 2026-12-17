@@ -6,12 +6,18 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - Initial repo scaffold: `opencode.json` (`llama-cpp` provider, `qwen4-35b-a3b`), `scripts/download-model.sh`, `scripts/serve-qwen4.sh`, README, CLAUDE.md
-- `docs/QWEN4-35B-A3B.md`: model notes and test results
+- `docs/QWEN4-35B-A3B.md`: model notes, full test results, caveats
 
-### Test Results
-- Qwen4-35B-A3B `UD-IQ2_XXS` on Mac Mini M4 Pro 24 GB (2026-12-17, llama.cpp build 13368, 32k ctx): loads in ~20 s; generation 47.3-47.9 tok/s (short), 44.4 tok/s at 18k context; prompt processing 485 tok/s at 18k tokens
-- Tool call via raw API passes; Open Code end-to-end (create file + multi-file rename, ran both scripts) passes in 49 s
-- Memory only partly measured (weights are mmapped); 16 GB not tested; MTP not enabled
+### Test Results (2026-12-17, Mac Mini M4 Pro 24 GB, llama.cpp build 13368, `UD-IQ2_XXS`, 32k ctx)
+- Loads in ~20 s cold, 2-4 s warm. Generation 44-48 tok/s (short), 42-44 tok/s at 18k context; prompt processing ~460-485 tok/s at 18k tokens
+- MTP (`--spec-type draft-mtp --spec-draft-n-max 2`): 60.5 tok/s short, 51.4 tok/s at 18k (~1.3x / ~1.2x); draft acceptance 0.76-0.77
+- Memory: 11,832 MiB on GPU (10,578 weights + 1,052 KV/state + 201 compute) of an 18,186 MiB budget; 10,987 MiB Engram (shard 2) memory-mapped on the host; `vmmap` mapped-file resident ~13 GB; steady-state decode pages <110 MB per 400 tokens
+- Simulated 16 GB (on 24 GB hardware): RAM squeeze only 47.1 / 43.6 tok/s; GPU cap ~11,000 MiB only 43.3 / 42.1 tok/s; both together 22.5 / 27.6 tok/s with 35 GB of page-ins during an 18k prefill
+- Tool call via raw API passes; Open Code end-to-end (create file + multi-file rename, ran both scripts) passes in 49 s (without MTP)
+- Not done: real 16 GB hardware, `UD-Q3_K_XL`/`UD-IQ4_XS` quants, Open Code with MTP, quality benchmarks, `--lazy-mode`
+
+### Added (benchmarking)
+- `scripts/bench.sh`, `scripts/ram-hog.c`; `scripts/serve-qwen4.sh` now enables MTP by default (`MTP=0` to disable, `EXTRA` for extra flags)
 
 ### Notes
 - llama.cpp 1.2.0 (build 13368) installed via Homebrew; includes `qwen4exp` architecture, MTP and Engram handling

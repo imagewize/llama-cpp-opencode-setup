@@ -14,40 +14,65 @@ Quant sizes (Unsloth, total of both shards): IQ1_S 21.3 GB, IQ1_M 22.3 GB, IQ2_X
 
 Origin of this test: a [video](https://www.youtube.com/watch?v=aK1Mi2gYZYc) reporting Qwen4 35B-A3B running on a 16 GB Mac Mini with Unsloth's dynamic 2-bit quant, llama.cpp and the Pi agent harness. That claim is the hypothesis under test, not a result.
 
-## Test setup (planned)
+## Test setup
 
-- Hardware: Mac Mini M4 Pro, 24 GB unified memory, default GPU wired limit (`iogpu.wired_limit_mb` = 0)
-- llama.cpp 1.2.0 (build 13368, Homebrew), `scripts/serve-qwen4.sh` (`-c 32768 -ngl 99 -fa on --jinja`)
-- Quant: `UD-IQ2_XXS`
+- Hardware: Mac Mini M4 Pro, 24 GB unified memory, default GPU wired limit (`iogpu.wired_limit_mb` = 0). llama.cpp reports the Metal device budget as **18,186 MiB** (74% of RAM).
+- llama.cpp 1.2.0 (build 13368, Homebrew); quant `UD-IQ2_XXS` (Unsloth); context 32,768; thinking on (default); 4 server slots
+- Flags: `-c 32768 -ngl 99 -fa on --jinja` (+ `--spec-type draft-mtp --spec-draft-n-max 2` for MTP runs)
+- Tooling: [scripts/bench.sh](../scripts/bench.sh) (short 400-token generation + 18,132-token prompt with 300-token generation, page-ins via `vm_stat`, `vmmap -summary`) and [scripts/ram-hog.c](../scripts/ram-hog.c) (wires N GB of RAM)
+- The machine was in normal use: Chrome, VS Code, a Lima/Virtualization VM etc. were running, and **system swap was already 5.6-8.4 GB used** before and during every run (not caused by the model)
 
-## Results
+## Results (tested 2026-12-17)
 
-Tested 2026-12-17 on Mac Mini M4 Pro 24 GB (default GPU limit), llama.cpp 1.2.0 (build 13368), `UD-IQ2_XXS`, `scripts/serve-qwen4.sh` (`-c 32768 -ngl 99 -fa on --jinja`, 4 slots, thinking on by default).
+### Speed and memory per configuration
 
-| Metric | Value |
+Generation tok/s is short prompt (400 tokens) / 18,132-token context (300 tokens). Page-ins are data read from SSD during the request (short / long).
+
+| Config | Gen tok/s | Prompt tok/s (18k) | Page-ins (short / long) | Notes |
+|---|---|---|---|---|
+| **24 GB, no MTP** (3 samples) | 45.1, 44.2, 47.3-47.9 / 42.3, 42.5, 44.4 | 479, 463, 485 | 41 / 2,103 MB; 106 / 1,967 MB | baseline, `-ngl 99` all 42 layers on GPU |
+| **24 GB + MTP** (`draft-mtp`, n-max 2) | **60.5 / 51.4** | 422 | 69 / 2,286 MB | draft acceptance 0.76-0.77, mean accepted length 2.5; ~1.3x short, ~1.2x at 18k |
+| 16 GB sim, **RAM only** (8 GB wired, GPU uncapped) | 47.1 / 43.6 | 444 (first request 6 tok/s, cold) | 2,695 / 18,752 MB | swap rose 5.6 -> 8.4 GB |
+| 16 GB sim, **GPU cap only** (~11,000 MiB budget) | 43.3 / 42.1 | 440 | 140 / 424 MB | llama.cpp fit moved expert tensors to CPU; kept 32k context |
+| 16 GB sim, **RAM + GPU cap** | **22.5 / 27.6** | **196** | 5,871 / 35,363 MB | heavy paging; usable but slow, prefill of 18k tokens ~93 s |
+
+### Memory layout (from llama.cpp's own breakdown, 24 GB, `-ngl 99`, 32k ctx)
+
+| Where | Size | What |
+|---|---|---|
+| GPU (Metal) | 10,578 MiB | weights (MTL0_Mapped 10,245 + 333) |
+| GPU | 1,052 MiB | KV cache 800 (640 + 160) + recurrent state 252 |
+| GPU | 201 MiB | compute buffer |
+| **GPU total** | **11,832 MiB** (of the 18,186 MiB budget) | |
+| Host (CPU-mapped) | 10,987 MiB | **the Engram table**: exactly shard 2 (11,520,258,240 bytes), memory-mapped from SSD, not copied to GPU |
+| Host | 273 MiB | other CPU tensors |
+
+- Process `footprint`: 1.8-2.0 GB (anonymous memory only). `vmmap`: **mapped file 22.0 GB virtual, ~12.7-13.1 GB resident** after the tests; weights and Engram are file-backed, so RSS/footprint understate the true working set (~13 GB).
+- Steady-state decode barely pages (41-106 MB per 400-token generation); most SSD reads happen during long-prompt prefill (~2 GB for 18k tokens when memory is free; 19-35 GB under the 16 GB simulation).
+- With the GPU capped to ~11,000 MiB (`-fitt 7185 -ngl auto`), llama.cpp offloaded 41 layers, ~9.7 GiB weights on GPU, and kept the rest on CPU.
+
+### Tool use and quality (limited)
+
+| Test | Result |
 |---|---|
-| Loads at all | Yes |
-| Load time (shards just downloaded; page cache likely warm) | ~20 s to healthy |
-| Prompt processing | 485 tok/s on an 18,132-token prompt; 50-81 tok/s on 4-42 token prompts (too short to be meaningful) |
-| Generation, short prompt | 47.3-47.9 tok/s (2 runs, 382-400 tokens) |
-| Generation, 18k-token context | 44.4 tok/s (300 tokens) |
-| Tool call, raw API (`write_file`) | Pass: `finish_reason: tool_calls`, valid JSON arguments, 46.0 tok/s |
-| Open Code end-to-end (`llama-cpp` provider) | Pass, 49 s: created `hello.py`, renamed `add` to `sum_two` in `mathutil.py`, updated `main.py`, ran both scripts successfully |
-| Summary of 60 KB of docs | Correct first bullet (M1 16GB pick `ministral-3:8b-32k`); output capped at 300 tokens, so rest not checked |
+| Raw API tool call (`write_file`) | Pass: `finish_reason: tool_calls`, valid JSON arguments |
+| Open Code end-to-end (`llama-cpp` provider, no MTP) | Pass, 49 s: created `hello.py`, renamed `add` to `sum_two` in `mathutil.py`, updated `main.py`, ran both scripts successfully |
+| Summary of 60 KB of docs | First bullet correct (M1 16GB pick `ministral-3:8b-32k`); output capped at 300 tokens, rest not checked |
 
-### Memory (limited measurement)
+Not re-run with MTP in Open Code, and no quality benchmark was run.
 
-- `footprint` for the server process: **1.86 GB** (anonymous memory); RSS 2.4-2.7 GB. The 23 GB of weights are memory-mapped, file-backed pages that `footprint`/RSS do not count, so these numbers do **not** show the true working set.
-- System-wide `vm.swapusage` showed 4.3 GB used (of 5.1 GB) after the tests. I did not capture it before the run, so this is not attributed to the model.
-- Not measured: peak resident weights, whether the Engram shard is paged from SSD, GPU vs CPU split. The server log at default verbosity has no offload summary. llama.cpp warned that Flash Attention for one layer fell back to CPU ("Flash Attention over K/V rows not supported, set to disabled").
+## Expected vs. measured speed
 
-### Caveats
+Unsloth's page reports MTP decoding of 1.2-1.4x and, for `UD-Q4_K_XL`, ~91 tok/s on an M5 Max (128 GB) without MTP, ~118 tok/s with. This M4 Pro has roughly half that memory bandwidth, so 44-48 tok/s without MTP and ~60 with MTP is consistent. I did not see the video's own figures, only its description ("surprisingly usable speeds"); any specific number from it is unchecked here.
 
-- Small tests: one prompt each, no quality benchmark. "Tool use works" means these two tasks, not agentic reliability.
-- The MTP block (`blk.40.nextn.*`) was reported unused, so speculative decoding was not enabled; speed above is without MTP.
-- Thinking is on by default (`reasoning_content` is returned alongside `content`); not tuned.
-- The video's 16 GB claim was **not** tested; this ran on 24 GB.
+## Caveats
 
-### Verdict
+- **The 16 GB runs are simulations on 24 GB hardware**, not a real 16 GB Mac. The RAM squeeze (8 GB wired) leaves ~16 GB for everything, but the OS/apps on this machine already had GBs in swap. The GPU cap (11,000 MiB) was my estimate of a 16 GB Mac's Metal budget; if it scales like this Mac (74%), a 16 GB machine would get ~12,100 MiB, enough for the full 11,832 MiB at 32k. Unverified.
+- Unsloth recommends different quants per memory size: **UD-IQ2_XXS for 12 GB, UD-Q3_K_XL for 16 GB, UD-IQ4_XS for 24 GB, UD-Q4_K_XL for 32 GB+**. I tested the smallest (12 GB-class) quant only; the 24 GB pick (32 GB download) was not tried. Unsloth's own quality table: IQ2_XS 93.8% vs IQ4_XS 95.2% accuracy, KLD 0.16 vs 0.05.
+- Unsloth's llama.cpp recipe also uses `--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`; both flags exist in this build but were not tried.
+- Single runs per configuration (3 for baseline); no variance estimate. One prompt type each.
+- Thinking is on by default (`reasoning_content` returned); not tuned.
 
-Runs comfortably on a 24 GB Mac Mini, ~47 tok/s and passing tool use in Open Code. That is faster than every Ollama model recorded in [ollama-opencode-setup](https://github.com/imagewize/ollama-opencode-setup) on this machine (`qwen3-coder:30b-32k` ~34.5 tok/s). Needs a longer agentic test and a proper memory measurement before recommending as the default.
+## Verdict
+
+Runs well on a 24 GB Mac Mini: ~45-48 tok/s, ~60 tok/s with MTP, tool use works in Open Code, ~11.8 GiB GPU. That is faster than the Ollama models recorded in [ollama-opencode-setup](https://github.com/imagewize/ollama-opencode-setup) on this machine (`qwen3-coder:30b-32k` ~34.5 tok/s). The 16 GB case is plausible but unproven: the simulation held ~43-47 tok/s when only one of the two limits applied and dropped to ~23-28 tok/s with both. Next steps: real 16 GB hardware, `UD-IQ4_XS` on 24 GB, a longer agentic Open Code task with MTP.

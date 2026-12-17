@@ -4,7 +4,7 @@ Configuration, scripts and test logs for running [Open Code CLI](https://opencod
 
 This is the llama.cpp companion to [ollama-opencode-setup](https://github.com/imagewize/ollama-opencode-setup). Use that repo for models Ollama can serve; use this one for models Ollama can't (yet) run, such as sharded GGUFs with Engram tables.
 
-> **Status (2026-12-17):** Qwen4-35B-A3B `UD-IQ2_XXS` runs on a 24 GB Mac Mini M4 Pro: ~47 tok/s generation, ~485 tok/s prompt processing at 18k tokens, tool use confirmed in Open Code. Small tests only; see [docs/QWEN4-35B-A3B.md](docs/QWEN4-35B-A3B.md) for results and caveats (memory not fully measured, 16 GB untested).
+> **Status (2026-12-17):** Qwen4-35B-A3B `UD-IQ2_XXS` runs on a 24 GB Mac Mini M4 Pro: ~45-48 tok/s generation (~60 with MTP), 18k-token prompts at ~480 tok/s, tool use confirmed in Open Code, 11.8 GiB on GPU + an 11 GB Engram table memory-mapped from SSD. A simulated 16 GB setup dropped to ~23-28 tok/s when RAM and GPU limits were both applied (simulation on 24 GB hardware, not a real 16 GB Mac). Small tests; details and caveats in [docs/QWEN4-35B-A3B.md](docs/QWEN4-35B-A3B.md).
 
 ## Why a separate repo
 
@@ -16,7 +16,7 @@ This is the llama.cpp companion to [ollama-opencode-setup](https://github.com/im
 
 1. **Prerequisites:** `brew install llama.cpp` (needs a build with `qwen4exp` support; tested with 1.2.0, build 13368) and [Open Code CLI](https://opencode.ai).
 2. **Download the model** (~23 GB, resumable): `scripts/download-model.sh` (files go to `~/models/`, override with `MODELS_DIR`).
-3. **Serve it:** `scripts/serve-qwen4.sh` (OpenAI-compatible API on `127.0.0.1:8080`, 32k context).
+3. **Serve it:** `scripts/serve-qwen4.sh` (OpenAI-compatible API on `127.0.0.1:8080`, 32k context, MTP speculative decoding on; `MTP=0` to disable).
 4. **Wire Open Code:** symlink or copy [opencode.json](opencode.json) into your project, then pick `qwen4-35b-a3b` under the `llama-cpp` provider.
 
 ## What's Included
@@ -26,6 +26,7 @@ This is the llama.cpp companion to [ollama-opencode-setup](https://github.com/im
 | [opencode.json](opencode.json) | Open Code provider config for `llama-server` |
 | [scripts/download-model.sh](scripts/download-model.sh) | Resumable download of the Unsloth shards |
 | [scripts/serve-qwen4.sh](scripts/serve-qwen4.sh) | Launch `llama-server` with the flags used in testing |
+| [scripts/bench.sh](scripts/bench.sh), [scripts/ram-hog.c](scripts/ram-hog.c) | Benchmark one config (tok/s, page-ins, vmmap); wire RAM to simulate a smaller Mac |
 | [docs/QWEN4-35B-A3B.md](docs/QWEN4-35B-A3B.md) | Model notes and test results (hardware, memory, speed, tool use) |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes |
 
