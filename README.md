@@ -4,7 +4,7 @@ Configuration, scripts and test logs for running [Open Code CLI](https://opencod
 
 This is the llama.cpp companion to [ollama-opencode-setup](https://github.com/imagewize/ollama-opencode-setup). Use that repo for models Ollama can serve; use this one for models Ollama can't (yet) run, such as sharded GGUFs with Engram tables.
 
-> **Status:** scaffolded 2026-12-17. Qwen4-35B-A3B test results are **pending** (model still downloading). Nothing here is verified until the results section of [docs/QWEN4-35B-A3B.md](docs/QWEN4-35B-A3B.md) is filled in.
+> **Status (2026-12-17):** Qwen4-35B-A3B `UD-IQ2_XXS` runs on a 24 GB Mac Mini M4 Pro: ~47 tok/s generation, ~485 tok/s prompt processing at 18k tokens, tool use confirmed in Open Code. Small tests only; see [docs/QWEN4-35B-A3B.md](docs/QWEN4-35B-A3B.md) for results and caveats (memory not fully measured, 16 GB untested).
 
 ## Why a separate repo
 
