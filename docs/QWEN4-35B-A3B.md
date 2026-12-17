@@ -65,6 +65,12 @@ Not re-run with MTP in Open Code, and no quality benchmark was run.
 
 Unsloth's page reports MTP decoding of 1.2-1.4x and, for `UD-Q4_K_XL`, ~91 tok/s on an M5 Max (128 GB) without MTP, ~118 tok/s with. This M4 Pro has roughly half that memory bandwidth, so 44-48 tok/s without MTP and ~60 with MTP is consistent. I did not see the video's own figures, only its description ("surprisingly usable speeds"); any specific number from it is unchecked here.
 
+## Reports from the video comments (unverified)
+
+From the YouTube comments on the source video, relayed by the repo owner (not reproduced here):
+- One commenter reports running it on a **16 GB Mac Mini with "2 bit"** at **~80 tok/s**, but hitting the context limit "after a few prompts". The engine is named as "splash engine" in the paste; I don't know what that refers to, and the Mac model and quant are not given. 80 tok/s is well above the 44-60 tok/s measured here on an M4 Pro, so treat it as unconfirmed.
+- The video's author replied that the fix is to **lower the KV-cache precision** via a llama.cpp flag (or a GUI such as Unsloth's app). In llama.cpp that is `-ctk q8_0 -ctv q8_0` (types listed by `llama-server --help`). **Not tested here**; it would shrink the 1,052 MiB KV + recurrent state (at 32k context) and is the first thing to try for a real 16 GB machine.
+
 ## Caveats
 
 - **The 16 GB runs are simulations on 24 GB hardware**, not a real 16 GB Mac. The RAM squeeze (8 GB wired) leaves ~16 GB for everything, but the OS/apps on this machine already had GBs in swap. The GPU cap (11,000 MiB) was my estimate of a 16 GB Mac's Metal budget; if it scales like this Mac (74%), a 16 GB machine would get ~12,100 MiB, enough for the full 11,832 MiB at 32k. Unverified.

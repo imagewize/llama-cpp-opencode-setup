@@ -14,7 +14,8 @@ All notable changes to this project will be documented in this file.
 - Memory: 11,832 MiB on GPU (10,578 weights + 1,052 KV/state + 201 compute) of an 18,186 MiB budget; 10,987 MiB Engram (shard 2) memory-mapped on the host; `vmmap` mapped-file resident ~13 GB; steady-state decode pages <110 MB per 400 tokens
 - Simulated 16 GB (on 24 GB hardware): RAM squeeze only 47.1 / 43.6 tok/s; GPU cap ~11,000 MiB only 43.3 / 42.1 tok/s; both together 22.5 / 27.6 tok/s with 35 GB of page-ins during an 18k prefill
 - Tool call via raw API passes; Open Code end-to-end (create file + multi-file rename, ran both scripts) passes in 49 s (without MTP)
-- Not done: real 16 GB hardware, `UD-Q3_K_XL`/`UD-IQ4_XS` quants, Open Code with MTP, quality benchmarks, `--lazy-mode`
+- Unverified reports from the video comments recorded in the doc (80 tok/s on 16 GB; KV-cache quantization suggested), not reproduced
+- Not done: real 16 GB hardware, KV-cache quantization (`-ctk/-ctv`), `UD-Q3_K_XL`/`UD-IQ4_XS` quants, Open Code with MTP, quality benchmarks, `--lazy-mode`
 
 ### Added (benchmarking)
 - `scripts/bench.sh`, `scripts/ram-hog.c`; `scripts/serve-qwen4.sh` now enables MTP by default (`MTP=0` to disable, `EXTRA` for extra flags)
