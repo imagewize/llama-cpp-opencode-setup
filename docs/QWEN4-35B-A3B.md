@@ -59,7 +59,22 @@ Generation tok/s is short prompt (400 tokens) / 18,132-token context (300 tokens
 | Open Code end-to-end (`llama-cpp` provider, no MTP) | Pass, 49 s: created `hello.py`, renamed `add` to `sum_two` in `mathutil.py`, updated `main.py`, ran both scripts successfully |
 | Summary of 60 KB of docs | First bullet correct (M1 16GB pick `ministral-3:8b-32k`); output capped at 300 tokens, rest not checked |
 
-Not re-run with MTP in Open Code, and no quality benchmark was run.
+The Open Code test above was without MTP; the later [task comparison](../compare/README.md) ran with MTP (3/3 pass). No quality benchmark was run.
+
+## Tokens per second: Qwen4 vs qwen3-coder (same Mac, same prompts, 2026-12-17)
+
+Short = 400-token generation from a ~30-token prompt; 18k = ~18k-token prompt, 300-token generation. All measured today with the same prompts (llama.cpp `timings` / Ollama `eval_duration`).
+
+| Model / runtime | Config | Gen tok/s short | Gen tok/s 18k | Prompt tok/s 18k |
+|---|---|---|---|---|
+| Qwen4 35B-A3B, llama.cpp | UD-IQ2_XXS, **MTP** | **60.5** | **51.4** | 422 |
+| Qwen4 35B-A3B, llama.cpp | UD-IQ2_XXS, no MTP (3 runs) | 44.2-47.9 | 42.3-44.4 | 463-485 |
+| Qwen4 35B-A3B, llama.cpp | simulated 16 GB (RAM + GPU cap) | 22.5 | 27.6 | 196 |
+| qwen3-coder:30b-32k, Ollama | default GPU limit, 19% CPU / 81% GPU, 21 GB | 16.9-18.5 (2 runs) | 14.6 | 72.5 |
+
+Qwen4 with MTP is ~3.5x qwen3-coder on generation and ~6x on long-prompt processing on this machine. The repo's older "~34.5 tok/s" for qwen3-coder was measured on 2026-06-28 with the **base** `qwen3-coder:30b` (default 4k context, no spill); the 32k variant at the default GPU ceiling measures about half that today. A raised `iogpu.wired_limit_mb` run was not repeated.
+
+See [compare/README.md](../compare/README.md) for the end-to-end Open Code task comparison (3/3 vs 3/3 pass; 192 s vs 1,207 s total).
 
 ## Expected vs. measured speed
 

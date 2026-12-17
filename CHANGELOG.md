@@ -17,6 +17,12 @@ All notable changes to this project will be documented in this file.
 - Unverified reports from the video comments recorded in the doc (80 tok/s on 16 GB; KV-cache quantization suggested), not reproduced
 - Not done: real 16 GB hardware, KV-cache quantization (`-ctk/-ctv`), `UD-Q3_K_XL`/`UD-IQ4_XS` quants, Open Code with MTP, quality benchmarks, `--lazy-mode`
 
+### Comparison vs qwen3-coder (2026-12-17)
+- `compare/` (new): three Open Code tasks with test-graded fixtures (bug fix, multi-file refactor, feature from spec) and `compare/run.sh` driver; results in `compare/results/2026-12-17/`
+- Qwen4 35B-A3B (llama.cpp, MTP) vs `qwen3-coder:30b-32k` (Ollama, 19% CPU spill): both 3/3 pass; total 192 s vs 1,207 s (6.3x); tool calls 12 vs 23 (t2), 4 vs 13 (t3)
+- tok/s table measured on the same prompts: Qwen4+MTP 60.5 / 51.4 (short / 18k) vs qwen3-coder 16.9-18.5 / 14.6; prompt processing at 18k 422 vs 72.5 tok/s
+- Harness findings (documented in `compare/README.md`): `opencode run` hangs on an open stdin (needs `< /dev/null`); Open Code Grep/Glob need ripgrep in `~/.cache/opencode/bin` (and a working `rg`: `brew reinstall pcre2` fixed a dangling-symlink break)
+
 ### Added (benchmarking)
 - `scripts/bench.sh`, `scripts/ram-hog.c`; `scripts/serve-qwen4.sh` now enables MTP by default (`MTP=0` to disable, `EXTRA` for extra flags)
 
