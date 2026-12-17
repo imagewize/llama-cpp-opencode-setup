@@ -1,0 +1,4 @@
+task	seconds	tests	tests_edited	tool_calls	timed_out
+t1-bugfix	59	OK	no	8	
+t2-refactor	64	OK	no	12	
+t3-feature	69	OK	no	4	

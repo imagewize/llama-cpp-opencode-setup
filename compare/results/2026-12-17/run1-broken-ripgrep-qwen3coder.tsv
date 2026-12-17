@@ -1,0 +1,4 @@
+task	seconds	tests	tests_edited	tool_calls	timed_out
+t1-bugfix	600	OK	no	10	
+t2-refactor	600	FAILED (errors=1)	no	0	
+t3-feature	415	FAILED (errors=1)	no	1	
