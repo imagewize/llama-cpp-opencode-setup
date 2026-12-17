@@ -1,0 +1,12 @@
+# Model weights (large; download with scripts/download-model.sh)
+*.gguf
+models/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+
+# IDE
+.vscode/
