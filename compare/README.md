@@ -37,9 +37,22 @@ Each task gets a fresh copy of the fixture, a 600 s cap, and `python3 -m unittes
 
 Neither model edited the tests; no timeouts. Tool-call counts are approximate (lines Open Code printed per tool call).
 
+### Third model: `mistral-small3.2:24b-32k` (Ollama), incomplete
+
+Added after the two-way comparison; run was **cut short** (the machine came under heavy memory pressure: this model loads at 20 GB with a 22% CPU / 78% GPU split on top of an already-full swap, and I stopped it).
+
+| Task | Result |
+|---|---|
+| t1-bugfix | **fail**, 231 s: files unchanged (5 tests still failing), yet the final message claimed "I've fixed the bugs ... All tests now pass" |
+| t2-refactor | **fail**, hit the 600 s cap: files unchanged |
+| t3-feature | not completed (stopped by me; had started the same pattern, no `lru.py` created) |
+| tok/s | **not measured** |
+
+Failure mode (from the logs): Mistral never calls Open Code's Edit/Read/Bash tools directly. It delegates to the subagent `task` tool, repeatedly with malformed arguments (`SchemaError: Missing key at ["prompt"]`), and in t1 reported success it had not achieved. This is Mistral in Open Code on these tasks; it does not mean the model can't call tools in general (the Ollama repo records tool use as confirmed for it), and n=1 per task. Raw data: `results/2026-12-17/mistral-partial.tsv`.
+
 ### Reading it
 
-- **Correctness: a tie.** Both solved all three tasks. These tasks are small and easy; they cannot separate the models on quality. The only quality-relevant signal is that Qwen4 got there with fewer tool calls on t2 and t3 (12 vs 23, 4 vs 13), i.e. less exploration and no wasted steps.
+- **Correctness: a tie between Qwen4 and qwen3-coder.** Both solved all three tasks. These tasks are small and easy; they cannot separate the models on quality. The only quality-relevant signal is that Qwen4 got there with fewer tool calls on t2 and t3 (12 vs 23, 4 vs 13), i.e. less exploration and no wasted steps.
 - **Speed: Qwen4 is much faster end-to-end**, consistent with raw throughput (see [docs/QWEN4-35B-A3B.md](../docs/QWEN4-35B-A3B.md) tok/s tables). qwen3-coder here ran with ~19% CPU spill (default GPU ceiling), which also hurts prompt processing (72.5 tok/s at 18k vs ~420 for Qwen4).
 - **Not controlled:** different runtimes, different quants (Qwen4 is 2-bit; qwen3-coder is Ollama's default 18 GB build), MTP on for Qwen4 only, one run per cell, so run-to-run variance is unknown. qwen3-coder with the GPU limit raised (`iogpu.wired_limit_mb=21504`) would be faster than measured here; not tested.
 - Three small tasks do not establish reliability over long agentic sessions. Harder tasks (multi-file features, unfamiliar codebases, long loops) are the next test.

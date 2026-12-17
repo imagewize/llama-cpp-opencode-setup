@@ -74,6 +74,25 @@ Short = 400-token generation from a ~30-token prompt; 18k = ~18k-token prompt, 3
 
 Qwen4 with MTP is ~3.5x qwen3-coder on generation and ~6x on long-prompt processing on this machine. The repo's older "~34.5 tok/s" for qwen3-coder was measured on 2026-06-28 with the **base** `qwen3-coder:30b` (default 4k context, no spill); the 32k variant at the default GPU ceiling measures about half that today. A raised `iogpu.wired_limit_mb` run was not repeated.
 
+### Versus cloud models (published figures)
+
+| Model (Artificial Analysis page) | Output speed (tok/s) | Intelligence Index |
+|---|---|---|
+| Claude Haiku 5.5 | 255 | 37 |
+| DeepSeek V4.1 Flash | 233 | 41 |
+| Claude Sonnet 5.5 | 146 | 55 |
+| Claude Opus 5.5 | 113 | 59 |
+| Qwen4 35B A3B (cloud-hosted, full precision) | 108 | 25 |
+| DeepSeek V4 Pro 0813 | 91 | 23 |
+| GPT-6.2 Sol | 67 | 57 |
+| GPT-6.3 Astra | 60 | 64 |
+
+Source: each model's page on [Artificial Analysis](https://artificialanalysis.ai/models/claude-sonnet-5-5) (`/models/<slug>`: `claude-sonnet-5-5`, `claude-opus-5-5`, `claude-haiku-5-5`, `gpt-6-3-astra`, `gpt-6-2-sol`, `deepseek-v4-1-flash`, `deepseek-v4-pro`, `qwen4-35b-a3b`), fetched 2026-12-17. Speeds are AA's headline "Output speed", averaged over the previous 5 days.
+
+**These are not like-for-like with the local numbers.** AA measures output tokens (including reasoning tokens) divided by total request time **including time to first token**, over API endpoints whose effort setting is the page default. My local figures are decode-only tok/s from the server's own timings, which exclude time to first token and flatter local models. Third-party blogs quote different values for the same models (for example Sonnet 5.5 anywhere from ~103 to ~149 tok/s depending on effort setting), so treat single numbers as approximate. The Intelligence Index is AA's composite quality score for that model; the local Qwen4 here is a 2-bit quant of the same model, so it should score below the 25 shown.
+
+So local Qwen4 + MTP (60.5 decode-only) sits around GPT-6.x's published speed and below Claude Sonnet 5.5 (146) and DeepSeek V4.1 Flash (233), while its Intelligence Index (25 at full precision) is less than half of Sonnet 5.5's (55) and well below GPT-6.3 Astra (64). Speed is not the gap; quality is.
+
 See [compare/README.md](../compare/README.md) for the end-to-end Open Code task comparison (3/3 vs 3/3 pass; 192 s vs 1,207 s total).
 
 ## Expected vs. measured speed

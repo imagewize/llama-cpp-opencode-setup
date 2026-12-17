@@ -3,6 +3,7 @@
 # Usage: compare/run.sh LABEL PROVIDER/MODEL [OUTDIR]
 #   e.g. compare/run.sh qwen4 llama-cpp/qwen4-35b-a3b      (server must already be running on :8080)
 #        compare/run.sh qwen3coder ollama/qwen3-coder:30b-32k
+#        compare/run.sh mistral ollama/mistral-small3.2:24b-32k
 # Each task: fresh copy of the fixture, 600 s cap, then `python3 -m unittest`; also checks the
 # model did not edit the test file. Results: OUTDIR/LABEL/summary.tsv plus per-task logs.
 set -uo pipefail
@@ -19,7 +20,7 @@ for T in t1-bugfix t2-refactor t3-feature; do
   cat > "$D/opencode.json" <<J
 {"\$schema":"https://opencode.ai/config.json","provider":{
  "llama-cpp":{"npm":"@ai-sdk/openai-compatible","name":"llama.cpp","options":{"baseURL":"http://127.0.0.1:8080/v1"},"models":{"qwen4-35b-a3b":{"name":"qwen4"}}},
- "ollama":{"npm":"@ai-sdk/openai-compatible","name":"Ollama","options":{"baseURL":"http://localhost:11434/v1"},"models":{"qwen3-coder:30b-32k":{"name":"qwen3-coder"}}}}}
+ "ollama":{"npm":"@ai-sdk/openai-compatible","name":"Ollama","options":{"baseURL":"http://localhost:11434/v1"},"models":{"qwen3-coder:30b-32k":{"name":"qwen3-coder"},"mistral-small3.2:24b-32k":{"name":"mistral-small"}}}}}
 J
   before=$(shasum "$D"/test_*.py | shasum | cut -c1-12)
   s=$(date +%s)

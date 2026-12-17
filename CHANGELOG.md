@@ -23,6 +23,10 @@ All notable changes to this project will be documented in this file.
 - tok/s table measured on the same prompts: Qwen4+MTP 60.5 / 51.4 (short / 18k) vs qwen3-coder 16.9-18.5 / 14.6; prompt processing at 18k 422 vs 72.5 tok/s
 - Harness findings (documented in `compare/README.md`): `opencode run` hangs on an open stdin (needs `< /dev/null`); Open Code Grep/Glob need ripgrep in `~/.cache/opencode/bin` (and a working `rg`: `brew reinstall pcre2` fixed a dangling-symlink break)
 
+### Mistral and cloud comparison (2026-12-17)
+- `mistral-small3.2:24b-32k` run through the same tasks, **incomplete**: t1 fail (231 s, claimed success with no file changes), t2 fail (600 s cap), t3 stopped by me; no tok/s. Cause in logs: repeated malformed calls to Open Code's subagent `task` tool, never the Edit/Read/Bash tools. Run stopped because the machine was under heavy memory pressure
+- Published cloud speeds added from Artificial Analysis model pages (fetched 2026-12-17): Haiku 5.5 255, DeepSeek V4.1 Flash 233, Sonnet 5.5 146, Opus 5.5 113, Qwen4 35B-A3B hosted 108, DeepSeek V4 Pro 91, GPT-6.2 Sol 67, GPT-6.3 Astra 60 tok/s, with Intelligence Index (Sonnet 55, GPT-6.3 Astra 64, Qwen4 35B-A3B 25). Methodology differs from the local decode-only figures; caveats in the table notes
+
 ### Added (benchmarking)
 - `scripts/bench.sh`, `scripts/ram-hog.c`; `scripts/serve-qwen4.sh` now enables MTP by default (`MTP=0` to disable, `EXTRA` for extra flags)
 
